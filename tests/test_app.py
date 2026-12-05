@@ -96,3 +96,23 @@ def test_negative_water_is_rejected(client):
     register(client)
     response = client.post("/water", data={"quantity":"-5"}, follow_redirects=True)
     assert b"greater than zero" in response.data
+
+
+def test_recipe_search_accepts_comma_separated_ingredients(client):
+    register(client)
+
+    response = client.get("/recipes", query_string={"ingredients": " PANEER, tomato "})
+
+    assert response.status_code == 200
+    assert b"Paneer vegetable stir-fry" in response.data
+    assert b"Dal and brown rice bowl" in response.data
+    assert b"Mediterranean chickpea bowl" not in response.data
+
+
+def test_recipe_search_treats_percent_as_literal(client):
+    register(client)
+
+    response = client.get("/recipes", query_string={"ingredients": "%"})
+
+    assert response.status_code == 200
+    assert b"No matching recipes found." in response.data
